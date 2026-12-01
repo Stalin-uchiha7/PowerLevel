@@ -64,6 +64,8 @@ struct ScouterView: View {
             statRow("KI (CPU)", String(format: "%.0f%%", monitor.cpuPercent))
             statRow("STAMINA (RAM)",
                     "\(bytes(monitor.memoryUsed)) / \(bytes(monitor.memoryTotal))")
+            statRow("KI FLOW (NET)",
+                    "↓ \(SystemMonitor.rate(monitor.downloadRate))  ↑ \(SystemMonitor.rate(monitor.uploadRate))")
             statRow("KI HEAT", monitor.thermal.kiHeat,
                     color: monitor.thermal.isHot ? .red : Scouter.green)
         }

@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// What you see in the menu bar: form icon + current power level.
+/// What you see in the menu bar: form icon, current power level and (optionally) network speed.
 struct MenuBarLabel: View {
     @ObservedObject var monitor: SystemMonitor
 
@@ -38,6 +38,10 @@ struct MenuBarLabel: View {
         HStack(spacing: 3) {
             Image(systemName: form.symbol)
             if monitor.showNumber { Text(value).monospacedDigit() }
+            if monitor.showNetwork {
+                Text("↓\(SystemMonitor.rate(monitor.downloadRate, compact: true)) ↑\(SystemMonitor.rate(monitor.uploadRate, compact: true))")
+                    .monospacedDigit()
+            }
         }
     }
 }

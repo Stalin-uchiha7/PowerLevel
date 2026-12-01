@@ -64,6 +64,10 @@ struct SettingsView: View {
                 Toggle("Power level in the menu bar", isOn: $monitor.showNumber)
                     .toggleStyle(ScouterToggleStyle())
             }
+            row("Network speed in the menu bar") {
+                Toggle("Network speed in the menu bar", isOn: $monitor.showNetwork)
+                    .toggleStyle(ScouterToggleStyle())
+            }
             row("Say \u{201C}It's over 9000!\u{201D} out loud") {
                 Toggle("Shout at 9000", isOn: $monitor.shoutEnabled)
                     .toggleStyle(ScouterToggleStyle())

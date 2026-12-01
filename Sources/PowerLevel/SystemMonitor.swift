@@ -22,6 +22,9 @@ final class SystemMonitor: ObservableObject {
     @Published private(set) var cpuPercent: Double = 0
     @Published private(set) var memoryUsed: UInt64 = 0
     @Published private(set) var thermal: ProcessInfo.ThermalState = .nominal
+    /// Bytes per second over the last sample, summed across the Ethernet / Wi-Fi interfaces.
+    @Published private(set) var downloadRate: Double = 0
+    @Published private(set) var uploadRate: Double = 0
     @Published private(set) var enemies: [Enemy] = []
     @Published private(set) var history: [Int] = []
     @Published var lastMessage: String?
@@ -42,6 +45,10 @@ final class SystemMonitor: ObservableObject {
         didSet { UserDefaults.standard.set(showNumber, forKey: "showNumber") }
     }
 
+    @Published var showNetwork: Bool = UserDefaults.standard.object(forKey: "showNetwork") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showNetwork, forKey: "showNetwork") }
+    }
+
     let memoryTotal = ProcessInfo.processInfo.physicalMemory
     static let historyLength = 60
 
@@ -53,6 +60,8 @@ final class SystemMonitor: ObservableObject {
     private var prevProcTimes: [pid_t: UInt64] = [:]
     private var prevSampleTime: UInt64 = 0
     private var iconCache: [pid_t: NSImage] = [:]
+    private var prevNet: [String: (rx: UInt32, tx: UInt32)] = [:]
+    private var prevNetTime = Date.distantPast
     private let speech = AVSpeechSynthesizer()
     private var lastShout = Date.distantPast
     private var wasOver9000 = false
@@ -82,6 +91,7 @@ final class SystemMonitor: ObservableObject {
         }
         memoryUsed = Self.memoryUsed()
         thermal = ProcessInfo.processInfo.thermalState
+        sampleNetwork()
         sampleEnemies()
 
         history.append(powerLevel)
@@ -89,6 +99,54 @@ final class SystemMonitor: ObservableObject {
             history.removeFirst(history.count - Self.historyLength)
         }
         checkOver9000()
+    }
+
+    private func sampleNetwork() {
+        let now = Date()
+        let counters = Self.networkCounters()
+        let elapsed = now.timeIntervalSince(prevNetTime)
+        if !prevNet.isEmpty, elapsed > 0.2 {
+            var rx: UInt64 = 0, tx: UInt64 = 0
+            for (name, cur) in counters {
+                guard let old = prevNet[name] else { continue }
+                // 32-bit counters wrap; a jump of over 2 GB in one sample is a reset, not traffic.
+                let dr = cur.rx &- old.rx, dt = cur.tx &- old.tx
+                if dr < 1 << 31 { rx += UInt64(dr) }
+                if dt < 1 << 31 { tx += UInt64(dt) }
+            }
+            downloadRate = Double(rx) / elapsed
+            uploadRate = Double(tx) / elapsed
+        }
+        prevNet = counters
+        prevNetTime = now
+    }
+
+    /// Byte counters per `en*` interface (Ethernet, Wi-Fi). VPN and loopback are skipped so traffic isn't counted twice.
+    private static func networkCounters() -> [String: (rx: UInt32, tx: UInt32)] {
+        var result: [String: (rx: UInt32, tx: UInt32)] = [:]
+        var head: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&head) == 0 else { return result }
+        defer { freeifaddrs(head) }
+        var cursor = head
+        while let entry = cursor {
+            let ifa = entry.pointee
+            cursor = ifa.ifa_next
+            guard let addr = ifa.ifa_addr, Int32(addr.pointee.sa_family) == AF_LINK, let data = ifa.ifa_data else { continue }
+            let name = String(cString: ifa.ifa_name)
+            guard name.hasPrefix("en") else { continue }
+            let stats = data.assumingMemoryBound(to: if_data.self).pointee
+            result[name] = (stats.ifi_ibytes, stats.ifi_obytes)
+        }
+        return result
+    }
+
+    /// "1.2 MB/s" for the popover, or "1.2M" when `compact` (menu bar).
+    static func rate(_ bytesPerSecond: Double, compact: Bool = false) -> String {
+        let kb = bytesPerSecond / 1000
+        let (value, unit): (String, String) = kb < 1000
+            ? (String(format: "%.0f", kb), "K")
+            : kb < 1_000_000 ? (String(format: "%.1f", kb / 1000), "M") : (String(format: "%.1f", kb / 1_000_000), "G")
+        return compact ? value + unit : "\(value) \(unit)B/s"
     }
 
     private static func cpuTicks() -> (busy: UInt64, total: UInt64)? {

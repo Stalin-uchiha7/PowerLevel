@@ -13,6 +13,7 @@ Native Swift/SwiftUI, no third-party dependencies, no root. Needs macOS 14+.
 | Ki | CPU usage |
 | Stamina | RAM used / total (Activity Monitor's formula) |
 | Ki Heat | macOS thermal state (Calm → Warm → Overheating → Meltdown) |
+| Ki Flow | Network speed, download and upload, in the popover and (optionally) the menu bar |
 | Enemies detected | Top 6 processes by CPU, each with its own power level |
 | Blast / Force | Quit a process (SIGTERM) / force kill it (SIGKILL, after a second click) |
 
@@ -58,7 +59,7 @@ swift run                      # quick dev run
 open build/PowerLevel.app
 ```
 
-The popover's **Settings** button opens the options: refresh rate (1, 2 or 5 seconds), how many enemies to list, whether the number shows in the menu bar, the over-9000 voice, and start at login. **About** shows the version, author and links.
+The popover's **Settings** button opens the options: refresh rate (1, 2 or 5 seconds), how many enemies to list, whether the number and the network speed show in the menu bar, the over-9000 voice, and start at login. **About** shows the version, author and links.
 
 To start it at login, turn on **Start at login** in Settings, or add `PowerLevel.app` in **System Settings → General → Login Items**.
 
