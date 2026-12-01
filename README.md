@@ -77,7 +77,7 @@ Blast and Force only work on your own processes. The app refuses to signal core 
 
 ## Releasing
 
-Bump `version.txt`, commit, then push a matching tag (`git tag v0.2.0 && git push origin v0.2.0`). The Release workflow builds the app, creates the GitHub Release with the zip, and updates the Homebrew tap when the `HOMEBREW_TAP_TOKEN` repo secret is set (a fine-grained token with Contents read/write on `Stalin-uchiha7/homebrew-powerlevel`).
+Run `scripts/release.sh 0.3.1` (with the new version) from a clean checkout, with the tap repo cloned next to this one. It bumps `version.txt`, tags, waits for the Release workflow to publish the GitHub Release, then writes the cask with the release checksum and pushes the tap. It is safe to re-run after a failed attempt.
 
 ## Roadmap
 
