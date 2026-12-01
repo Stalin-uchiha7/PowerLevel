@@ -32,16 +32,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct MenuBarLabel: View {
     @ObservedObject var monitor: SystemMonitor
 
+    /// A menu bar label shows one image and one text, so everything after the icon is a single string.
+    private var text: String {
+        var parts: [String] = []
+        if monitor.showNumber {
+            parts.append(monitor.form == .ultraInstinct ? "9000+!" : monitor.powerLevel.formatted())
+        }
+        if monitor.showNetwork {
+            parts.append("↓\(SystemMonitor.rate(monitor.downloadRate, compact: true)) ↑\(SystemMonitor.rate(monitor.uploadRate, compact: true))")
+        }
+        return parts.joined(separator: "  ")
+    }
+
     var body: some View {
-        let form = monitor.form
-        let value = form == .ultraInstinct ? "9000+!" : monitor.powerLevel.formatted()
         HStack(spacing: 3) {
-            Image(systemName: form.symbol)
-            if monitor.showNumber { Text(value).monospacedDigit() }
-            if monitor.showNetwork {
-                Text("↓\(SystemMonitor.rate(monitor.downloadRate, compact: true)) ↑\(SystemMonitor.rate(monitor.uploadRate, compact: true))")
-                    .monospacedDigit()
-            }
+            Image(systemName: monitor.form.symbol)
+            if !text.isEmpty { Text(text).monospacedDigit() }
         }
     }
 }
