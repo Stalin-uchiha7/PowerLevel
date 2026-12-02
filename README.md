@@ -14,6 +14,7 @@ Native Swift/SwiftUI, no third-party dependencies, no root. Needs macOS 14+.
 | Stamina | RAM used / total (Activity Monitor's formula) |
 | Ki Heat | macOS thermal state (Calm → Warm → Overheating → Meltdown) |
 | Ki Flow | Network speed, download and upload, in the popover and (optionally) the menu bar |
+| Senzu beans | Battery as five beans (20% each), with a warning on the last one |
 | Enemies detected | Top 6 processes by CPU, each with its own power level |
 | Blast / Force | Quit a process (SIGTERM) / force kill it (SIGKILL, after a second click) |
 
@@ -82,7 +83,6 @@ Run `scripts/release.sh 0.3.1` (with the new version) from a clean checkout, wit
 ## Roadmap
 
 - Hyperbolic Time Chamber: a focus timer that earns "training XP"
-- Senzu beans: battery shown as beans, with an alert on the last one
 - Battle log: daily "strongest enemy" history
 - Sound effects and original sprite art
 

@@ -2,6 +2,7 @@ import Foundation
 import Darwin
 import AppKit
 import AVFoundation
+import IOKit.ps
 
 /// A process shown on the scouter, ranked by CPU.
 struct Enemy: Identifiable {
@@ -25,6 +26,8 @@ final class SystemMonitor: ObservableObject {
     /// Bytes per second over the last sample, summed across the Ethernet / Wi-Fi interfaces.
     @Published private(set) var downloadRate: Double = 0
     @Published private(set) var uploadRate: Double = 0
+    /// Battery charge, or nil on a Mac without one.
+    @Published private(set) var battery: (percent: Int, charging: Bool)?
     @Published private(set) var enemies: [Enemy] = []
     @Published private(set) var history: [Int] = []
     @Published var lastMessage: String?
@@ -92,6 +95,7 @@ final class SystemMonitor: ObservableObject {
         memoryUsed = Self.memoryUsed()
         thermal = ProcessInfo.processInfo.thermalState
         sampleNetwork()
+        sampleBattery()
         sampleEnemies()
 
         history.append(powerLevel)
@@ -99,6 +103,31 @@ final class SystemMonitor: ObservableObject {
             history.removeFirst(history.count - Self.historyLength)
         }
         checkOver9000()
+    }
+
+    private func sampleBattery() {
+        let now = Self.batteryState()
+        let wasLow = battery.map { Self.beans(for: $0.percent) <= 1 && !$0.charging } ?? false
+        if let now, Self.beans(for: now.percent) <= 1, !now.charging, !wasLow {
+            lastMessage = "Last senzu bean! Plug in."
+        }
+        battery = now
+    }
+
+    /// Five beans, 20% each, rounded up so any charge at all still shows one.
+    static func beans(for percent: Int) -> Int { min(max((percent + 19) / 20, 0), 5) }
+
+    private static func batteryState() -> (percent: Int, charging: Bool)? {
+        guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let list = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() else { return nil }
+        for source in list as [AnyObject] {
+            guard let info = IOPSGetPowerSourceDescription(blob, source)?.takeUnretainedValue() as? [String: Any],
+                  info[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
+                  let current = info[kIOPSCurrentCapacityKey] as? Int,
+                  let capacity = info[kIOPSMaxCapacityKey] as? Int, capacity > 0 else { continue }
+            return (current * 100 / capacity, info[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue)
+        }
+        return nil
     }
 
     private func sampleNetwork() {

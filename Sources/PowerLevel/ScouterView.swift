@@ -68,6 +68,18 @@ struct ScouterView: View {
                     "↓ \(SystemMonitor.rate(monitor.downloadRate))  ↑ \(SystemMonitor.rate(monitor.uploadRate))")
             statRow("KI HEAT", monitor.thermal.kiHeat,
                     color: monitor.thermal.isHot ? .red : Scouter.green)
+            if let battery = monitor.battery {
+                let beans = SystemMonitor.beans(for: battery.percent)
+                let low = beans <= 1 && !battery.charging
+                HStack(spacing: 6) {
+                    Text("SENZU BEANS (BATTERY)").font(.caption).foregroundStyle(Scouter.dim)
+                    Spacer()
+                    SenzuBeans(full: beans, color: low ? .red : Scouter.green)
+                    Text("\(battery.percent)%\(battery.charging ? " +" : "")")
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(low ? .red : Scouter.green)
+                }
+            }
         }
     }
 
@@ -141,6 +153,25 @@ struct ScouterView: View {
 
     private func bytes(_ value: UInt64) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(value), countStyle: .memory)
+    }
+}
+
+/// Battery as five beans: filled ones are charge left, outlined ones are eaten.
+struct SenzuBeans: View {
+    let full: Int
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<5, id: \.self) { i in
+                Capsule()
+                    .fill(i < full ? color : Color.clear)
+                    .overlay(Capsule().strokeBorder(color.opacity(i < full ? 1 : 0.4), lineWidth: 1))
+                    .frame(width: 10, height: 6)
+                    .rotationEffect(.degrees(-18))
+            }
+        }
+        .accessibilityLabel("\(full) of 5 senzu beans")
     }
 }
 
